@@ -1,0 +1,90 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.admin === true",
+        ".write": false
+      }
+    },
+
+    "admin_devices": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.admin === true",
+        ".write": false
+      }
+    },
+
+    "users": {
+      ".read": "auth != null && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true",
+      ".indexOn": ["status", "email", "registeredAt"],
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true))",
+        ".write": "auth != null && ((auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true) || (auth.uid === $uid && !data.exists() && newData.child('status').val() === 'PENDING' && newData.child('role').val() === 'user'))",
+        "status": {
+          ".validate": "newData.val() === 'PENDING' || newData.val() === 'APPROVED' || newData.val() === 'REJECTED' || newData.val() === 'BLOCKED' || newData.val() === 'SUSPENDED'"
+        },
+        "role": {
+          ".validate": "newData.val() === 'user'"
+        }
+      }
+    },
+
+    "customers": {
+      ".read": "auth != null && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true",
+      ".write": "auth != null && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true",
+      ".indexOn": ["ownerUid", "phone", "updatedAt"],
+      "$customerId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('status').val() === 'APPROVED' && data.child('ownerUid').val() === auth.uid",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('status').val() === 'APPROVED' && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && data.child('ownerUid').val() === auth.uid && (!newData.exists() || newData.child('ownerUid').val() === auth.uid)))"
+      }
+    },
+
+    "products": {
+      ".read": "auth != null && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true",
+      ".write": "auth != null && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true",
+      ".indexOn": ["ownerUid", "sku", "category", "quantity"],
+      "$productId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('status').val() === 'APPROVED' && data.child('ownerUid').val() === auth.uid",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('status').val() === 'APPROVED' && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && data.child('ownerUid').val() === auth.uid && (!newData.exists() || newData.child('ownerUid').val() === auth.uid)))",
+        "quantity": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        }
+      }
+    },
+
+    "stock_adjustments": {
+      ".read": "auth != null && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true",
+      ".indexOn": ["productId", "timestamp"],
+      "$adjustmentId": {
+        ".write": "auth != null && !data.exists() && newData.exists() && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true"
+      }
+    },
+
+    "invoices": {
+      ".read": "auth != null && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true",
+      ".write": "auth != null && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true",
+      ".indexOn": ["ownerUid", "customerId", "paymentStatus", "createdAt"],
+      "$invoiceId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('status').val() === 'APPROVED' && data.child('ownerUid').val() === auth.uid",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('status').val() === 'APPROVED' && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && data.child('ownerUid').val() === auth.uid && newData.exists() && newData.child('ownerUid').val() === auth.uid))"
+      }
+    },
+
+    "global_settings": {
+      ".read": "auth != null && ((auth.token.admin === true && root.child('admins').child(auth.uid).child('active').val() === true) || root.child('users').child(auth.uid).child('status').val() === 'APPROVED')",
+      ".write": "auth != null && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true"
+    },
+
+    "audit_logs": {
+      ".read": "auth != null && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true",
+      ".indexOn": ["timestamp", "action", "entityType"],
+      "$logId": {
+        ".write": "auth != null && !data.exists() && newData.exists() && auth.token.admin === true && (auth.token.role === 'admin' || auth.token.role === 'super_admin') && root.child('admins').child(auth.uid).child('active').val() === true",
+        ".validate": "newData.hasChildren(['action', 'entityType', 'entityId', 'summary', 'performedByUid', 'timestamp']) && newData.child('performedByUid').val() === auth.uid"
+      }
+    }
+  }
+}
